@@ -22,12 +22,13 @@ $Session = $philh_myftp_biz.User.'Get-Quser'($HostName) `
     | Where-Object UserName -like $Cred.UserName `
     | Select-Object -First 1
 
-$MstscArgs = @()
+$MstscArgs = @(
+    "/v:$HostName"
+)
 
 if ($Session -and $Session.State -ne 'Disc') {
     Write-Host "Shadowing Session $($Session.Id) ..."
     $MstscArgs += @(
-        "/v:$HostName"
         "/shadow:" + $Session.Id
         "/control"
         "/noConsentPrompt"
