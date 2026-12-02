@@ -1,7 +1,9 @@
-$HostName = "philh.myftp.biz"
-$Target   = "TERMSRV/$HostName"
-$RdpFile  = "$PSScriptRoot\Conn.rdp"
+$HostName      = "philh.myftp.biz"
+$Target        = "TERMSRV/$HostName"
+$RdpFile       = "$PSScriptRoot\Conn.rdp"
+$AskPassScript = "$PSScriptRoot\askpass.cmd"
 
+# 1. Load CredManager from external .cs file
 if (-not ("CredManager" -as [type])) {
     Add-Type -Path "$PSScriptRoot\CredManager.cs"
 }
@@ -26,17 +28,12 @@ if (-not $Cred -or [string]::IsNullOrEmpty($Cred.UserName)) {
 }
 
 $User = $Cred.UserName
-$Pass = $Cred.Password
 
-# 3. Create a temporary SSH_ASKPASS helper script to supply the password non-interactively
-$AskPassScript = Join-Path $env:TEMP "ssh_askpass_$([guid]::NewGuid().ToString('N')).cmd"
-# Escape percent signs for batch file safety
-$EscapedPass = $Pass -replace '%', '%%'
-Set-Content -Path $AskPassScript -Value "@echo off`r`necho $EscapedPass" -Encoding ASCII
-
-$env:SSH_ASKPASS = $AskPassScript
+# 3. Supply password via permanent askpass.cmd and transient environment variable
+$env:SSH_TEMP_PASS       = $Cred.Password
+$env:SSH_ASKPASS         = $AskPassScript
 $env:SSH_ASKPASS_REQUIRE = "force"
-$env:DISPLAY = "dummy:0"
+$env:DISPLAY             = "dummy:0"
 
 try {
     $RemoteOutput = ssh.exe `
@@ -45,8 +42,7 @@ try {
         'qwinsta'
     $SshExitCode = $LASTEXITCODE
 } finally {
-    # Immediately clean up the temporary askpass script and env vars
-    Remove-Item -Path $AskPassScript -Force -ErrorAction SilentlyContinue
+    Remove-Item Env:\SSH_TEMP_PASS -ErrorAction SilentlyContinue
     Remove-Item Env:\SSH_ASKPASS -ErrorAction SilentlyContinue
     Remove-Item Env:\SSH_ASKPASS_REQUIRE -ErrorAction SilentlyContinue
     Remove-Item Env:\DISPLAY -ErrorAction SilentlyContinue
@@ -77,4 +73,3 @@ if ($SshExitCode -ne 0) {
 }
 
 Start-Process "mstsc.exe" -ArgumentList $MstscArgs
-
