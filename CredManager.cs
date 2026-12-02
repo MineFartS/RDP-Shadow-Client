@@ -36,7 +36,9 @@ public class CredManager {
             string pass = Marshal.PtrToStringUni(cred.CredentialBlob, (int)cred.CredentialBlobSize / 2);
             string user = cred.UserName;
             CredFree(credPtr);
-            return new System.Net.NetworkCredential(user, pass);
+            if (user != null) {
+                return new System.Net.NetworkCredential(user, pass);
+            }
         }
         return null;
     }

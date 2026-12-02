@@ -3,15 +3,15 @@ $Target        = "TERMSRV/$HostName"
 $RdpFile       = "$PSScriptRoot\Conn.rdp"
 $AskPassScript = "$PSScriptRoot\askpass.cmd"
 
-# 1. Load CredManager from external .cs file
-if (-not ("CredManager" -as [type])) {
-    Add-Type -Path "$PSScriptRoot\CredManager.cs"
-}
+$ClassName = "CredManager_$([guid]::NewGuid().ToString('N'))"
+$CSharpCode = (Get-Content "$PSScriptRoot\CredManager.cs" -Raw) -replace '\bCredManager\b', $ClassName
+Add-Type -TypeDefinition $CSharpCode
+$CredMgr = [type]$ClassName
 
 # 2. Read existing RDP credential or prompt & save if missing
-$Cred = [CredManager]::GetCred($Target)
+$Cred = $CredMgr::GetCred($Target)
 
-if (-not $Cred -or [string]::IsNullOrEmpty($Cred.UserName)) {
+if (-not $Cred) {
     Write-Host "No saved RDP credentials found for $Target."
     $InputCred = Get-Credential -Message "Enter Active Directory credentials for $HostName (e.g. DOMAIN\User)"
     if (-not $InputCred) { exit 1 }
@@ -19,12 +19,12 @@ if (-not $Cred -or [string]::IsNullOrEmpty($Cred.UserName)) {
     $User = $InputCred.UserName
     $Pass = $InputCred.GetNetworkCredential().Password
 
-    if ([CredManager]::SaveCred($Target, $User, $Pass)) {
+    if ($CredMgr::SaveCred($Target, $User, $Pass)) {
         Write-Host "Saved credentials to Windows Credential Manager ($Target)."
     } else {
         Write-Warning "Failed to save credentials to Credential Manager."
     }
-    $Cred = [CredManager]::GetCred($Target)
+    $Cred = $CredMgr::GetCred($Target)
 }
 
 $User = $Cred.UserName
