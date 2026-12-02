@@ -1,3 +1,6 @@
+if (-not $PSScriptRoot) {
+    $PSScriptRoot = Join-Path $env:TEMP "RDPSC"
+}
 Import-Module "$PSScriptRoot\.philh_myftp_biz\philh_myftp_biz.psm1" -Force
 Add-Type -AssemblyName Microsoft.VisualBasic
 
