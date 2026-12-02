@@ -1,6 +1,12 @@
 Import-Module "$PSScriptRoot\.philh_myftp_biz\philh_myftp_biz.psm1" -Force
+Add-Type -AssemblyName Microsoft.VisualBasic
 
-$HostName      = "philh.myftp.biz"
+$HostName = [Microsoft.VisualBasic.Interaction]::InputBox(
+    "Enter the address of the remote computer:",
+    "RDP Shadow Client",
+    "philh.myftp.biz"
+)
+
 $Target        = "TERMSRV/$HostName"
 $RdpFile       = "$PSScriptRoot\Conn.rdp"
 
