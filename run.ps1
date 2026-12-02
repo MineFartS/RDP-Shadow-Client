@@ -38,4 +38,11 @@ if ($Session -and $Session.State -ne 'Disc') {
     $MstscArgs += $RdpFile
 }
 
+reg.exe `
+    add "HKLM\Software\Policies\Microsoft\Windows NT\Terminal Services\Client" `
+    /v RedirectionWarningDialogVersion `
+    /t REG_DWORD `
+    /d 1 `
+    /f
+
 Start-Process "mstsc.exe" -ArgumentList $MstscArgs
